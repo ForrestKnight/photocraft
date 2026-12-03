@@ -463,6 +463,7 @@ pub(crate) const PROMPTS: &[PromptRow] = &[
     rasterize_prompt::answer,
     live_shape_prompt::answer,
     replace_layer_mask_prompt::answer,
+    subject_model_prompt::answer,
     assign_profile_layers_alert::answer,
     preset_group_prompt::answer,
     open_prompt::answer_prompt,
@@ -887,6 +888,7 @@ pub mod snapshot_dialog;
 pub(crate) mod solid_fill_ui;
 pub mod stack_dialog;
 pub mod stroke_ui;
+pub mod subject_model_prompt;
 pub mod targa_options_ui;
 #[cfg(test)]
 mod tests;
