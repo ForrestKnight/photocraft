@@ -464,6 +464,7 @@ pub(crate) const PROMPTS: &[PromptRow] = &[
     live_shape_prompt::answer,
     replace_layer_mask_prompt::answer,
     subject_model_prompt::answer,
+    object_model_prompt::answer,
     assign_profile_layers_alert::answer,
     preset_group_prompt::answer,
     open_prompt::answer_prompt,
@@ -861,6 +862,7 @@ pub mod new_doc_ui;
 pub mod new_group_ui;
 pub mod new_guide_ui;
 pub mod new_layer_ui;
+pub mod object_model_prompt;
 pub mod open_prompt;
 pub mod palette;
 pub mod paragraph_text_size;

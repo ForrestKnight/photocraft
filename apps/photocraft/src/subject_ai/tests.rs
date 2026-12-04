@@ -17,8 +17,8 @@ fn world() -> World {
     shared.replace(&StoreFile::default()).unwrap();
     let secrets: Arc<dyn SecretStore> = Arc::new(MemoryStore::new());
     let client = AiClient::new(app_id().unwrap(), shared.clone(), Arc::clone(&secrets));
-    let (feature, role) = tool().unwrap();
-    World { dir, model: CraftSubject { client, shared, secrets, feature, role } }
+    let (feature, role) = tool(TOOL).unwrap();
+    World { dir, model: CraftSubject { client, shared, secrets, feature, role, engine: ENGINE } }
 }
 
 fn picture(width: u32, height: u32) -> SubjectImage {
@@ -85,7 +85,7 @@ fn a_download_is_offered_again_when_the_set_up_file_is_gone() {
     std::fs::write(&weights, b"stands in for the model").unwrap();
     let launcher = AiClient::new(ToolDesk::app().unwrap(), w.model.shared.clone(), Arc::clone(&w.model.secrets));
     ToolDesk::new(launcher, w.model.shared.clone(), None).enable_native(&w.model.feature, &weights).unwrap();
-    assert_eq!(native_connection(), w.model.shared.load().unwrap().defaults[0].connection.as_str(), "the id the shared layer saves");
+    assert_eq!(w.model.native_connection(), w.model.shared.load().unwrap().defaults[0].connection.as_str(), "the id the shared layer saves");
     std::fs::remove_file(&weights).unwrap();
     assert!(matches!(w.model.status(), ModelStatus::Offer(_)), "{:?}", w.model.status());
 }
@@ -121,7 +121,7 @@ fn photocrafts_own_choice_comes_before_the_launchers() {
     let w = world();
     let mut store = w.model.shared.load().unwrap();
     store.defaults.push(binding(&w, "comfy-at-home"));
-    store.apps.entry(app_id().unwrap()).or_default().overrides.push(binding(&w, &native_connection()));
+    store.apps.entry(app_id().unwrap()).or_default().overrides.push(binding(&w, &w.model.native_connection()));
     w.model.shared.replace(&store).unwrap();
     assert!(matches!(w.model.status(), ModelStatus::Offer(_)), "{:?}", w.model.status());
 }

@@ -40,6 +40,8 @@ enum GearOption {
     Subtract,
     Auto,
     Manual,
+    /// The model's one-time download, listed only while it is offered.
+    Download,
 }
 
 /// The Refresh button and the gear menu after the operation segments (#12857): Object Finder,
@@ -50,20 +52,26 @@ fn finder_buttons(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
     let button = IconButton::new(IconId::new("settings")).label(label.clone()).tooltip(tl!("Set additional options")).popup(PopupKind::Menu).show(ui);
     let o = &app.ui.tool_options;
     let auto = o.object_finder_mode == ObjectFinderMode::Auto;
-    let entries = [
+    let mut entries = vec![
         Entry::new(GearOption::Finder, tl!("Object Finder").to_string()).checked(o.object_finder),
         Entry::new(GearOption::Subtract, tl!("Object Subtract").to_string()).checked(o.object_subtract),
         Entry::new(GearOption::Auto, tl!("Auto Refresh").to_string()).checked(auto),
         Entry::new(GearOption::Manual, tl!("Manual Refresh").to_string()).checked(!auto),
     ];
+    if crate::dialogs::object_model_prompt::offer(app).is_some() {
+        entries.push(Entry::new(GearOption::Download, tl!("Download Object Selection Model…").to_string()));
+    }
     let picked = Menu::new(label).opened_by(&button, Trigger::Press).pick(ui, &entries).picked;
-    if let Some(picked) = picked {
+    if picked == Some(GearOption::Download) {
+        crate::dialogs::object_model_prompt::open(app);
+    } else if let Some(picked) = picked {
         let o = &mut app.ui.tool_options;
         match picked {
             GearOption::Finder => o.object_finder = !o.object_finder,
             GearOption::Subtract => o.object_subtract = !o.object_subtract,
             GearOption::Auto => o.object_finder_mode = ObjectFinderMode::Auto,
             GearOption::Manual => o.object_finder_mode = ObjectFinderMode::Manual,
+            GearOption::Download => {}
         }
     }
     if clicked(&refresh) {

@@ -2575,6 +2575,7 @@ dependencies = [
  "craft-ai-declarative",
  "craft-ai-engine",
  "craft-ai-engine-burn",
+ "craft-ai-engine-rten",
  "craft-ai-features",
  "craft-ai-media",
  "craft-ai-native",

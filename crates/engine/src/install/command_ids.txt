@@ -296,6 +296,7 @@ select.refineEdge
 select.focusArea
 layer.removeBackground
 select.subjectModel.install
+select.objectModel.install
 paint.setSymmetry
 paint.symmetryFromPath
 paint.symmetryDisable

@@ -39,6 +39,7 @@ pub mod malloc_tuning;
 pub mod memory;
 pub mod memory_gate;
 pub mod new_layer;
+pub mod object_model;
 mod param_check;
 pub use param_check::is_incomplete;
 pub mod param_schema;
@@ -320,6 +321,9 @@ pub struct Session {
     /// The subject model the app installed (see [`subject_model`]); `None` keeps Select Subject
     /// and Remove Background on their built-in method.
     subject_model: Option<subject_model::SharedSubjectModel>,
+    /// The segmentation model the frontend provides for Object Selection (the desktop app's shared
+    /// `select-subject` tool); `None` selects with the classical algorithm only.
+    pub object_model: Option<std::sync::Arc<dyn object_model::ObjectModel>>,
     /// A finished live stroke offered to the `paint.stroke` / `paint.pencil` that commits it
     /// (`photocraft_engine_paint::brush_cmds::LiveStrokeExt` and `retouch_cmds::LiveRetouchExt` offer it).
     pub live_commit: Option<state::LiveCommit>,

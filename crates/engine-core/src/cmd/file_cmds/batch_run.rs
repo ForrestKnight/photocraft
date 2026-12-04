@@ -290,12 +290,15 @@ fn process_outputs<'a>(
     // Select Subject and Remove Background use the app's model in a scratch session too.
     let subject_model = s.subject_model();
     let authorize = s.authorize;
+    let object_model = s.object_model.clone();
     let mut files = Vec::new();
     let mut errors = Vec::new();
     let mut written = OutputClaims::default();
     let run = |scratch: &mut Session, out: &str| {
-        // Nested commands answer to the initiating session's authorization hook.
+        // Nested commands answer to the initiating session's authorization hook, and run Object
+        // Selection on its model.
         scratch.authorize = authorize;
+        scratch.object_model = object_model.clone();
         scratch.prefs.edit(|prefs| prefs.actions = action_prefs.clone());
         scratch.set_subject_model(subject_model.clone());
         f(scratch, out).map_err(FileFailure::from)
@@ -350,6 +353,7 @@ pub(super) fn process_document_copies(
         }
         let prepare = |scratch: &mut Session, _: &str| {
             scratch.authorize = s.authorize;
+            scratch.object_model = s.object_model.clone();
             scratch.prefs.edit(|prefs| *prefs = s.prefs().clone());
             scratch.add_document(state.doc.as_ref().clone(), state.path.clone());
             // The moved selection belongs to the displayed image; commit it only in the copy.
@@ -1035,6 +1039,8 @@ pub(super) fn batch(s: &mut Session, p: &Value) -> Result<Value> {
     let authorize = s.authorize;
     // Select Subject and Remove Background use the app's model in a scratch session too.
     let subject_model = s.subject_model();
+    // Object Selection's model: a step with `"method": "model"` runs on it in each scratch session too.
+    let object_model = s.object_model.clone();
     let raw_ppi = super::open::raw_open_resolution(s);
     let action_prefs = s.prefs().actions.clone();
     // An empty recorded Content-Aware Fill step plays with the remembered workspace settings.
@@ -1182,6 +1188,7 @@ pub(super) fn batch(s: &mut Session, p: &Value) -> Result<Value> {
                         prefs.dialogs.insert(crate::atn_cmds::CAF_WORKSPACE_PREFS.into(), workspace.clone());
                     }
                 });
+                scratch.object_model = object_model.clone();
                 let owns_history = scratch.action_history.is_none() && scratch.prefs().actions.create_single_history_state;
                 if owns_history {
                     crate::actions_cmds::begin_document_history(scratch, &action_name);
