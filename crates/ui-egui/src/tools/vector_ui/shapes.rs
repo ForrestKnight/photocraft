@@ -267,9 +267,14 @@ pub fn finish_drag(app: &mut PhotocraftApp, kind: ShapeKind, geometry: &ShapeGeo
         // Appended here rather than with `path.set`'s `op`, which would turn a custom shape's
         // subtracted subpaths (holes) into combined ones; the shape goes in as one component.
         // A new work path takes the outline's fill rule.
+        // Only a Work Path selected in the Paths panel (so shown on the canvas) is added to; with
+        // it deselected the drag starts a new Work Path that replaces the old one, as the Pen's
+        // commit does, so subpaths the user can't see don't come back with the new outline.
+        let shown = app.ui.selected_path.as_deref() == Some("work");
         let mut path = app
             .session
             .active()
+            .filter(|_| shown)
             .and_then(|st| st.doc.work_path.clone())
             .unwrap_or_else(|| photocraft_doc::vector::Path { fill_rule: outline.fill_rule, ..Default::default() });
         let outline = as_one_component(&outline, path.fill_rule).unwrap_or(outline);
@@ -533,6 +538,22 @@ mod triangle_history_ui_tests {
                     assert!(st.doc.layers.iter().any(|l| l.name == "Triangle 1"));
                 }
             }
+        }
+    }
+
+    /// A Work Path deselected in the Paths panel is not shown, so the next Path-mode drag replaces
+    /// it instead of bringing its subpaths back with the new outline.
+    #[test]
+    fn path_drag_with_the_work_path_deselected_starts_a_new_work_path() {
+        let mut app = app();
+        app.ui.tool_options.shape_mode = super::super::VectorMode::Path;
+        for x in [20.0, 150.0] {
+            app.ui.selected_path = None;
+            testing::press(&mut app, [x, 20.0], egui::Modifiers::NONE);
+            testing::move_to(&mut app, [x + 100.0, 100.0], egui::Modifiers::NONE);
+            testing::release(&mut app, [x + 100.0, 100.0], egui::Modifiers::NONE);
+            assert_eq!(app.session.active().unwrap().doc.work_path.as_ref().unwrap().subpaths.len(), 1);
+            assert_eq!(app.ui.selected_path.as_deref(), Some("work"));
         }
     }
 
