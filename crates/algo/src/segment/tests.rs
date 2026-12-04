@@ -357,6 +357,38 @@ fn object_select_disc_full_resolution() {
     assert!(v > 0.95, "IoU {v}");
 }
 
+/// A selection of the disc plus a block of backdrop beside it, and a subtracting rectangle dragged
+/// in from the backdrop over that block and part of the disc.
+#[test]
+fn object_subtract_from_outside_removes_the_backdrop_block_and_keeps_the_subject() {
+    let (img, truth) = disc_scene(200, 160, 100.0, 80.0, 50.0, 2);
+    let s = ImageSampler { img: &img, origin: (0, 0) };
+    let canvas = Rect::new(0, 0, 200, 160);
+    let block = Rect::new(150, 60, 185, 100);
+    let on_disc = |x: i32, y: i32| canvas.contains(x, y) && truth[y as usize * 200 + x as usize];
+    let selected = |x: i32, y: i32| on_disc(x, y) || block.contains(x, y);
+    let drag = Rect::new(120, 40, 195, 120);
+    let cut = grabcut::object_subtract(&s, canvas, drag, 1_000_000, &selected).unwrap();
+    // The share of the pixels `of` holds in the drag that the cut removes.
+    let removed = |of: &dyn Fn(i32, i32) -> bool| {
+        let (mut hit, mut all) = (0usize, 0usize);
+        for y in drag.y0..drag.y1 {
+            for x in drag.x0..drag.x1 {
+                if of(x, y) {
+                    all += 1;
+                    hit += usize::from(cut.at(x, y) >= 0.5);
+                }
+            }
+        }
+        hit as f32 / all as f32
+    };
+    let (backdrop, subject) = (removed(&|x, y| block.contains(x, y) && !on_disc(x, y)), removed(&on_disc));
+    assert!(backdrop > 0.9, "backdrop block removed: {backdrop}");
+    assert!(subject < 0.05, "subject removed: {subject}");
+    // Nothing to learn the removed side from: the caller's plain object search takes over.
+    assert!(grabcut::object_subtract(&s, canvas, Rect::new(80, 60, 120, 100), 1_000_000, &selected).is_none());
+}
+
 #[test]
 fn object_select_downsampled_with_band_refinement() {
     let (img, truth) = disc_scene(640, 480, 330.0, 250.0, 150.0, 3);

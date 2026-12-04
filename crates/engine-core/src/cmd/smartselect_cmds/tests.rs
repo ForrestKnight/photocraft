@@ -181,6 +181,22 @@ fn object_selection_point_honours_the_modes() {
     assert!(cov(&s, 100, 80) >= 0.5 && cov(&s, 3, 3) < 0.5);
 }
 
+/// Object Subtract: the disc is selected with a block of backdrop beside it, and a subtracting
+/// rectangle comes in from the backdrop over the block and part of the disc. The block goes and
+/// the disc stays.
+#[test]
+fn object_subtract_dragged_in_from_outside_removes_the_backdrop_and_keeps_the_object() {
+    let (mut s, inside) = disc(8);
+    s.execute("select.object", json!({"rect": [40, 20, 120, 120]})).unwrap();
+    s.execute("select.rect", json!({"x": 140, "y": 60, "width": 40, "height": 40, "mode": "add"})).unwrap();
+    assert!(cov(&s, 170, 80) >= 0.5, "the block is selected");
+    let r = s.execute("select.object", json!({"rect": [115, 40, 75, 80], "mode": "subtract", "objectSubtract": true})).unwrap();
+    assert_eq!(r["changed"], true);
+    assert!(cov(&s, 170, 80) < 0.5 && cov(&s, 160, 65) < 0.5, "the block is removed");
+    let v = sel_iou(&s, 200, 160, &inside);
+    assert!(v > 0.95, "the disc is what stays selected: IoU {v}");
+}
+
 #[test]
 fn object_selection_disc() {
     for depth in [8, 16, 32] {

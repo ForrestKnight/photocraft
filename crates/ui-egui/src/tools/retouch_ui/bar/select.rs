@@ -43,7 +43,7 @@ enum GearOption {
 }
 
 /// The Refresh button and the gear menu after the operation segments (#12857): Object Finder,
-/// Object Subtract (stored only) and Object Finder Mode (Auto or Manual Refresh).
+/// Object Subtract and Object Finder Mode (Auto or Manual Refresh).
 fn finder_buttons(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
     let refresh = IconButton::new(IconId::new("rotate_cw")).label(tl!("Refresh").to_string()).tooltip(tl!("Click to refresh object finder.")).show(ui);
     let label = tl!("Set additional options").to_string();

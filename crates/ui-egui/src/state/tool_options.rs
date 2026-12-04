@@ -30,7 +30,8 @@ pub struct ToolOptions {
     pub sample_all: SampleAllLayers,
     /// Object Selection › Object Finder: hovering highlights the object a click selects (#4087).
     pub object_finder: bool,
-    /// Object Selection › gear › Object Subtract; stored only, today's subtract behaviour is unchanged (#12857).
+    /// Object Selection › gear › Object Subtract (#12857): a subtracting rectangle dragged in from outside the selection
+    /// removes the selected part that belongs with the unselected side (`select.object`'s `objectSubtract`).
     pub object_subtract: bool,
     /// Object Selection › gear › Object Finder Mode: when the finder re-analyses (#12857).
     pub object_finder_mode: ObjectFinderMode,

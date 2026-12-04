@@ -749,7 +749,7 @@ pub fn finish_object_selection(app: &mut PhotocraftApp, start: [f64; 2], end: [f
     }
     let r = app.run(
         "select.object",
-        json!({"rect": [x.round(), y.round(), w.round(), h.round()], "mode": mode, "sampleAllLayers": sample_all, "hardEdge": hard_edge, "recordEmptyArea": true}),
+        json!({"rect": [x.round(), y.round(), w.round(), h.round()], "mode": mode, "sampleAllLayers": sample_all, "hardEdge": hard_edge, "recordEmptyArea": true, "objectSubtract": app.ui.tool_options.object_subtract}),
     );
     if matches!(r, Ok(ref v) if v.get("changed").and_then(Value::as_bool) == Some(false)) {
         let why = tl!("Couldn't find an object to select. There might not be enough edge contrast, or the object might be too small.");

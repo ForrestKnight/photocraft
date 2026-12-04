@@ -637,8 +637,19 @@ fn object_selection(s: &mut Session, p: &Value) -> Result<Value> {
     }
     check_sampled_pixels(&d.doc, d.active_layer, all_layers, rect)?;
     let canvas = d.doc.bounds();
-    let found = with_sampler(s, all_layers, |smp, doc| grabcut::object_select(smp, doc.bounds(), rect, 160_000))?;
-    apply(s, "Object Selection", object_edge(canvas, p, found.as_ref()).as_deref(), mode(p, "replace"))
+    let m = mode(p, "replace");
+    // Object Subtract: a rectangle dragged in from outside the selection removes the selected
+    // part that belongs with the unselected side; one with no such side finds its object as before.
+    let object_subtract = m == SelectionMode::Subtract && b(p, "objectSubtract", false);
+    let found = with_sampler(s, all_layers, |smp, doc| {
+        let aware = doc
+            .selection
+            .as_ref()
+            .filter(|_| object_subtract)
+            .and_then(|sel| grabcut::object_subtract(smp, doc.bounds(), rect, 160_000, &|x, y| sel.pixel(x, y)[0] >= 0.5));
+        aware.or_else(|| grabcut::object_select(smp, doc.bounds(), rect, 160_000))
+    })?;
+    apply(s, "Object Selection", object_edge(canvas, p, found.as_ref()).as_deref(), m)
 }
 
 /// Select Subject's last result (#2865), so running it again on unchanged pixels answers at
@@ -921,7 +932,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "select.object",
             "Object Selection",
             [],
-            r##"{"rect":[x,y,w,h] | "point":[x,y],"mode":"replace|add|subtract|intersect"="replace","sampleAllLayers":bool=false,"hardEdge":bool=true,"recordEmptyArea":bool=false} (point: the Object Finder's object under the point, as hovering previews it; hardEdge off: a softer rim, up to one pixel further out on the left and top and two on the right and bottom; recordEmptyArea: a rect where the sampled layer has no pixels answers changed: false and records an "Object Selection" History step that leaves the selection as it is instead of the error, as the tool's drag does)"##,
+            r##"{"rect":[x,y,w,h] | "point":[x,y],"mode":"replace|add|subtract|intersect"="replace","sampleAllLayers":bool=false,"hardEdge":bool=true,"recordEmptyArea":bool=false,"objectSubtract":bool=false} (point: the Object Finder's object under the point, as hovering previews it; hardEdge off: a softer rim, up to one pixel further out on the left and top and two on the right and bottom; recordEmptyArea: a rect where the sampled layer has no pixels answers changed: false and records an "Object Selection" History step that leaves the selection as it is instead of the error, as the tool's drag does; objectSubtract: a subtract rect that holds both selected and unselected pixels removes the selected part that looks like the unselected side, instead of the object the rect finds on its own)"##,
             has_doc,
             object_selection
         ),

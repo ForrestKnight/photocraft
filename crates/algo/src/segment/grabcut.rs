@@ -138,6 +138,59 @@ pub fn object_select(sampler: &dyn Sampler, canvas: Rect, rect: Rect, work_px: u
     super::finish_region(sampler, window, step, &low, lw, lh, Some((&fg, &bg)))
 }
 
+/// Object Selection's Subtract for a rectangle that reaches past the selection's edge: the part of
+/// `rect` to take out of the selection. `selected` says whether a document pixel is selected now.
+/// The unselected pixels in and around `rect` are what the dragged-over part should look like
+/// once removed, and the selected ones around it what stays, so the cut removes the selected
+/// pixels in `rect` that belong with the unselected side. [`object_select`] reads the picture
+/// alone and, on such a rectangle, finds the piece of the subject in it instead.
+/// `None` when `rect` holds no unselected or no selected pixel (there is no side to learn from),
+/// and when the cut removes nothing selected.
+pub fn object_subtract(sampler: &dyn Sampler, canvas: Rect, rect: Rect, work_px: usize, selected: &dyn Fn(i32, i32) -> bool) -> Option<Region> {
+    let rect = rect.intersect(&canvas);
+    if rect.width() < 2 || rect.height() < 2 {
+        return None;
+    }
+    let margin = ((rect.width().max(rect.height()) as f32 * 0.15).ceil() as i32).max(8);
+    let window = rect.inflate(margin).intersect(&canvas);
+    let step = super::scale_for(window, work_px);
+    let img = sampler.rgb_scaled(window, step);
+    let (lw, lh) = (img.w, img.h);
+    // Per working pixel, by its centre: inside the rectangle, and selected.
+    let mut inside = vec![false; lw * lh];
+    let mut chosen = vec![false; lw * lh];
+    let mut trimap = vec![BG; lw * lh];
+    let (mut seeds, mut open) = (0usize, 0usize);
+    for y in 0..lh {
+        for x in 0..lw {
+            let (cx, cy) = (window.x0 + (x * step + step / 2) as i32, window.y0 + (y * step + step / 2) as i32);
+            let i = y * lw + x;
+            (inside[i], chosen[i]) = (rect.contains(cx, cy), selected(cx, cy));
+            trimap[i] = match (inside[i], chosen[i]) {
+                // Selected in the rectangle: the cut decides, starting as kept.
+                (true, true) => PR_BG,
+                // Selected around it stays; unselected anywhere is the side to remove towards.
+                (false, true) => BG,
+                (_, false) => FG,
+            };
+            seeds += usize::from(inside[i] && !chosen[i]);
+            open += usize::from(inside[i] && chosen[i]);
+        }
+    }
+    if seeds == 0 || open == 0 {
+        return None;
+    }
+    let (fg, bg) = grabcut(&img, &mut trimap, OBJECT_SELECT_ITERS)?;
+    if !(0..lw * lh).any(|i| inside[i] && chosen[i] && is_fg(trimap[i])) {
+        return None;
+    }
+    // The unselected pixels of the rectangle stay in the mask: subtracting them changes nothing,
+    // and the mask's edge is then the cut's, not the selection's old outline.
+    let low: Vec<bool> = (0..lw * lh).map(|i| inside[i] && is_fg(trimap[i])).collect();
+    let low = super::clean_mask(&low, lw, lh, 0.1, 0.0);
+    super::finish_region(sampler, window, step, &low, lw, lh, Some((&fg, &bg)))
+}
+
 /// Working-resolution budget (pixels) for [`object_at`]: small enough to run while the pointer
 /// hovers.
 pub const OBJECT_AT_WORK_PX: usize = 60_000;
